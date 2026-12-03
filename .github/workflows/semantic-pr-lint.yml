@@ -16,6 +16,9 @@ on:
       - opened
       - edited
       - reopened
+      # Without this a pull request opened with conflicts is never checked, and
+      # new pushes have no title check on their head commit.
+      - synchronize
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
