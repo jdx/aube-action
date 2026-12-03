@@ -8,16 +8,17 @@ name: semantic-pr-lint
 # malformed title silently producing wrong bumps.
 
 on:
-  # pull_request_target is required so the PR title can be validated on PRs
-  # from forks (pull_request would not have access to the API). This job
-  # only reads the PR title -- it never checks out untrusted code, so the
-  # usual pull_request_target risks do not apply here.
-  # jactionlint ignore=dangerous-triggers
-  pull_request_target:
+  # This job only reads the PR title from the event and API, so the read-only
+  # token that pull_request gives fork PRs is enough. GitHub blocks
+  # pull_request_target in public repositories by default.
+  pull_request:
     types:
       - opened
       - edited
       - reopened
+      # Without this a pull request opened with conflicts is never checked, and
+      # new pushes have no title check on their head commit.
+      - synchronize
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
