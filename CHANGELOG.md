@@ -1,6 +1,13 @@
 # Changelog
 
 ---
+## [1.1.4](https://github.com/jdx/aube-action/compare/v1.1.3..v1.1.4) - 2026-12-04
+
+### ⚙️ Miscellaneous Tasks
+
+- stop using pull_request_target so discussion linking and PR title checks run again (#64) by [@jdx](https://github.com/jdx) in [#64](https://github.com/jdx/aube-action/pull/64)
+
+---
 ## [1.1.3](https://github.com/jdx/aube-action/compare/v1.1.2..v1.1.3) - 2026-11-28
 
 ### ⚙️ Miscellaneous Tasks
