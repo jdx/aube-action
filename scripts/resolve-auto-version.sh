@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # mise only honors absolute trusted paths.
-dir="$(cd "$1" && pwd)"
+dir="$(cd "$1" && pwd -P)"
 
 exact='^v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$'
 
@@ -34,7 +34,7 @@ export MISE_TRUSTED_CONFIG_PATHS="$dir"
 # backslashes and a drive letter, so compare in mixed form.
 if command -v cygpath >/dev/null 2>&1; then dir_cmp="$(cygpath -m "$dir")"; else dir_cmp="$dir"; fi
 pinned="$("$mise" ls --current --json aube --cd "$dir" \
-  | jq -r --arg dir "$dir_cmp/" '
+  | jq -r --arg dir "${dir_cmp%/}/" '
     [.[] | select((.source.path // "" | gsub("\\\\"; "/")) | startswith($dir))
      | .requested_version // .version // empty] | first // empty')"
 if [ -n "$pinned" ]; then
