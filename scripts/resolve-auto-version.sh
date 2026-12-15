@@ -26,6 +26,13 @@ if [ -f "$dir/package.json" ]; then
   fi
 fi
 
+# At a filesystem root (/ or a drive root) every config path is "under" the
+# directory, so a project pin cannot be told from a global one: skip mise.
+if [[ "$dir" == "/" || "$dir" =~ ^(/[A-Za-z]|[A-Za-z]:[/\\]?)$ ]]; then
+  echo "::error::version: auto found no aube pin in package.json devEngines.packageManager under $dir, and the mise lookup is not supported for a filesystem root. Pin it in package.json or set a version explicitly." >&2
+  exit 1
+fi
+
 mise="$("$(dirname "$0")/ensure-mise.sh")"
 # Trust the project so its mise.toml is read by `mise ls`.
 export MISE_TRUSTED_CONFIG_PATHS="$dir"
@@ -35,11 +42,8 @@ export MISE_TRUSTED_CONFIG_PATHS="$dir"
 if command -v cygpath >/dev/null 2>&1; then dir_cmp="$(cygpath -m "$dir")"; else dir_cmp="$dir"; fi
 pinned="$("$mise" ls --current --json aube --cd "$dir" \
   | jq -r --arg dir "${dir_cmp%/}/" '
-    # At the filesystem root every path is "under" the directory, so project
-    # config cannot be told from global config; the mise lookup is skipped.
     [.[] | (.source.path // "" | gsub("\\\\"; "/")) as $src
      | select($src | startswith($dir))
-     | select($dir != "/")
      | .requested_version // .version // empty] | first // empty')"
 if [ -n "$pinned" ]; then
   if [[ ! "$pinned" =~ $exact ]]; then
