@@ -28,7 +28,14 @@ fi
 
 # At a filesystem root (/ or a drive root) every config path is "under" the
 # directory, so a project pin cannot be told from a global one: skip mise.
-if [[ "$dir" == "/" || "$dir" =~ ^(/[A-Za-z]|[A-Za-z]:[/\\]?)$ ]]; then
+# Drive roots only exist on Windows; on POSIX /w is an ordinary directory.
+root=false
+if [ "$dir" = "/" ]; then
+  root=true
+elif [ "${RUNNER_OS:-}" = Windows ] && [[ "$dir" =~ ^(/[A-Za-z]|[A-Za-z]:[/\\]?)$ ]]; then
+  root=true
+fi
+if $root; then
   echo "::error::version: auto found no aube pin in package.json devEngines.packageManager under $dir, and the mise lookup is not supported for a filesystem root. Pin it in package.json or set a version explicitly." >&2
   exit 1
 fi
