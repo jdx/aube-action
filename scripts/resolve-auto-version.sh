@@ -5,7 +5,8 @@
 # annotation when neither pins aube.
 set -euo pipefail
 
-dir="$1"
+# mise only honors absolute trusted paths.
+dir="$(cd "$1" && pwd)"
 
 exact='^v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$'
 
@@ -28,8 +29,14 @@ fi
 mise="$("$(dirname "$0")/ensure-mise.sh")"
 # Trust the project so its mise.toml is read by `mise ls`.
 export MISE_TRUSTED_CONFIG_PATHS="$dir"
-pinned="$("$mise" ls --current --json aube --cd "$dir" 2>/dev/null \
-  | jq -r '.[0].requested_version // .[0].version // empty')"
+# Only a pin from a config under $dir counts: global config or MISE_AUBE_VERSION
+# on the runner is not the project's choice. mise reports Windows paths with
+# backslashes and a drive letter, so compare in mixed form.
+if command -v cygpath >/dev/null 2>&1; then dir_cmp="$(cygpath -m "$dir")"; else dir_cmp="$dir"; fi
+pinned="$("$mise" ls --current --json aube --cd "$dir" \
+  | jq -r --arg dir "$dir_cmp/" '
+    [.[] | select((.source.path // "" | gsub("\\\\"; "/")) | startswith($dir))
+     | .requested_version // .version // empty] | first // empty')"
 if [ -n "$pinned" ]; then
   if [[ ! "$pinned" =~ $exact ]]; then
     echo "::error::version: auto found aube \"$pinned\" in the mise config under $dir, which is not an exact version. Pin an exact version such as 2.10.1." >&2

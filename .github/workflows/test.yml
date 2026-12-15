@@ -310,7 +310,7 @@ jobs:
         run: |
           mkdir fixture
           cat > fixture/package.json <<'EOF'
-          {"devEngines":{"packageManager":{"name":"aube","version":"2.10.1"}}}
+          {"devEngines":{"packageManager":[{"name":"pnpm","version":"9.0.0"},{"name":"aube","version":"2.10.1"}]}}
           EOF
       - id: setup
         uses: $/
@@ -321,6 +321,60 @@ jobs:
         env:
           VERSION: ${{ steps.setup.outputs.version }}
         run: test "$VERSION" = "2.10.1"
+
+  version-auto-mise-toml:
+    name: version auto via mise.toml
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          mkdir fixture
+          cat > fixture/mise.toml <<'EOF'
+          [tools]
+          aube = "2.10.1"
+          EOF
+      - id: setup
+        uses: $/
+        with:
+          version: auto
+          working-directory: fixture
+      - shell: bash
+        env:
+          VERSION: ${{ steps.setup.outputs.version }}
+        run: test "$VERSION" = "2.10.1"
+
+  version-auto-range-errors:
+    name: version auto rejects a range
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          mkdir fixture
+          cat > fixture/package.json <<'EOF'
+          {"devEngines":{"packageManager":{"name":"aube","version":"^2"}}}
+          EOF
+      - id: setup
+        continue-on-error: true
+        uses: $/
+        with:
+          version: auto
+          working-directory: fixture
+      - shell: bash
+        env:
+          SETUP_OUTCOME: ${{ steps.setup.outcome }}
+        run: |
+          if [ "$SETUP_OUTCOME" != "failure" ]; then
+            echo "expected the action to fail on a version range"
+            exit 1
+          fi
 
   version-auto-missing-errors:
     name: version auto fails when nothing is pinned
@@ -574,6 +628,10 @@ jobs:
       - node-auto-mise-toml
       - node-auto-nvmrc
       - node-auto-missing-errors
+      - version-auto-dev-engines
+      - version-auto-mise-toml
+      - version-auto-missing-errors
+      - version-auto-range-errors
       - run-install
       - cache
       - cache-requires-run-install

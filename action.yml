@@ -211,7 +211,11 @@ runs:
           esac
 
           if [ "$ext" = zip ]; then
-            unzip -oq "$dl_dir/$archive" -d "$INSTALL_DIR"
+            if command -v unzip >/dev/null 2>&1; then
+              unzip -oq "$dl_dir/$archive" -d "$INSTALL_DIR"
+            else
+              powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$dl_dir/$archive")' -DestinationPath '$(cygpath -w "$INSTALL_DIR")'"
+            fi
           else
             tar -xzf "$dl_dir/$archive" -C "$INSTALL_DIR"
           fi
