@@ -7,7 +7,12 @@ branding:
 
 inputs:
   version:
-    description: 'aube version to install. Accepts "latest", a semver like "1.5.1", or a tag like "v1.5.1".'
+    description: |
+      aube version to install. Accepts "latest", a semver like "1.5.1", a
+      tag like "v1.5.1", or "auto". "auto" reads the version the project
+      pins under working-directory: package.json devEngines.packageManager
+      (name "aube", exact version), then the project's mise config. It
+      fails when neither pins an exact version.
     required: false
     default: latest
   node-version:
@@ -54,7 +59,7 @@ inputs:
     required: false
     default: node_modules
   working-directory:
-    description: "Directory to run `aube ci` in and to resolve `node-version: auto` against. Defaults to the workspace root."
+    description: "Directory to run `aube ci` in and to resolve `version: auto` and `node-version: auto` against. Defaults to the workspace root."
     required: false
     default: ""
   token:
@@ -92,6 +97,9 @@ runs:
         VERSION_INPUT: ${{ inputs.version }}
         RUNNER_OS: ${{ runner.os }}
         RUNNER_ARCH: ${{ runner.arch }}
+        WORKING_DIR: ${{ inputs.working-directory }}
+        WORKSPACE: ${{ github.workspace }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
 
@@ -112,6 +120,9 @@ runs:
         esac
 
         version="$VERSION_INPUT"
+        if [ "$version" = "auto" ]; then
+          version="$("$ACTION_PATH/scripts/resolve-auto-version.sh" "${WORKING_DIR:-$WORKSPACE}")"
+        fi
         if [ -z "$version" ] || [ "$version" = "latest" ]; then
           # Resolve via the redirect from /releases/latest -- no API auth needed.
           location="$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
@@ -200,7 +211,11 @@ runs:
           esac
 
           if [ "$ext" = zip ]; then
-            unzip -oq "$dl_dir/$archive" -d "$INSTALL_DIR"
+            if command -v unzip >/dev/null 2>&1; then
+              unzip -oq "$dl_dir/$archive" -d "$INSTALL_DIR"
+            else
+              powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$dl_dir/$archive")' -DestinationPath '$(cygpath -w "$INSTALL_DIR")'"
+            fi
           else
             tar -xzf "$dl_dir/$archive" -C "$INSTALL_DIR"
           fi
