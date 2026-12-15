@@ -35,7 +35,11 @@ export MISE_TRUSTED_CONFIG_PATHS="$dir"
 if command -v cygpath >/dev/null 2>&1; then dir_cmp="$(cygpath -m "$dir")"; else dir_cmp="$dir"; fi
 pinned="$("$mise" ls --current --json aube --cd "$dir" \
   | jq -r --arg dir "${dir_cmp%/}/" '
-    [.[] | select((.source.path // "" | gsub("\\\\"; "/")) | startswith($dir))
+    # At the filesystem root every absolute path has the "/" prefix, so only
+    # a config directly in the root (no further directory) counts.
+    [.[] | (.source.path // "" | gsub("\\\\"; "/")) as $src
+     | select($src | startswith($dir))
+     | select($dir != "/" or ($src[1:] | contains("/") | not))
      | .requested_version // .version // empty] | first // empty')"
 if [ -n "$pinned" ]; then
   if [[ ! "$pinned" =~ $exact ]]; then
