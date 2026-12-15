@@ -35,6 +35,19 @@ Pin a specific aube version and run `aube ci` in one go:
     run-install: true
 ```
 
+Or read the version the project already pins, from
+`package.json#devEngines.packageManager` (name `aube`, exact version) or the
+project's mise config, so it is not repeated in every workflow:
+
+```yaml
+- uses: jdx/aube-action@v1
+  with:
+    version: auto
+```
+
+`auto` fails when neither pins an exact version; it never falls back to
+`latest`.
+
 Install Node.js too — explicit version:
 
 ```yaml
@@ -99,13 +112,13 @@ either an exact match or not used. For a workspace, list each member's
 
 | Input               | Default               | Description |
 |---------------------|-----------------------|-------------|
-| `version`           | `latest`              | aube version. `latest`, a semver (`1.5.1`), or a tag (`v1.5.1`). |
+| `version`           | `latest`              | aube version. `latest`, a semver (`1.5.1`), a tag (`v1.5.1`), or `auto` to read the version from `devEngines.packageManager` or mise config. |
 | `node-version`      | _(empty)_             | `auto` to resolve from project files; otherwise forwarded to `mise install-into node@<value>`. |
 | `run-install`       | `false`               | Run `aube ci` after the binary is on `PATH` (`aube install --frozen-lockfile` with `cache: true`). |
 | `install-args`      | _(empty)_             | Extra arguments appended to the install command. |
 | `cache`             | `false`               | Restore and save `node_modules` with `actions/cache`. Requires `run-install: true`. |
 | `cache-path`        | `node_modules`        | Newline-separated directories to cache, relative to `working-directory`. Globs work. |
-| `working-directory` | workspace root        | Directory used for `aube ci` and for `node-version: auto` discovery. |
+| `working-directory` | workspace root        | Directory used for `aube ci` and for `version: auto` and `node-version: auto` discovery. |
 | `token`             | `${{ github.token }}` | Used for the release download to avoid unauthenticated rate limits. |
 
 ## Outputs

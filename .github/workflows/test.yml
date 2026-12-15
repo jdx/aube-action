@@ -294,6 +294,59 @@ jobs:
             exit 1
           fi
 
+  version-auto-dev-engines:
+    name: version auto via devEngines / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          mkdir fixture
+          cat > fixture/package.json <<'EOF'
+          {"devEngines":{"packageManager":{"name":"aube","version":"2.10.1"}}}
+          EOF
+      - id: setup
+        uses: $/
+        with:
+          version: auto
+          working-directory: fixture
+      - shell: bash
+        env:
+          VERSION: ${{ steps.setup.outputs.version }}
+        run: test "$VERSION" = "2.10.1"
+
+  version-auto-missing-errors:
+    name: version auto fails when nothing is pinned
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: mkdir empty
+      - id: setup
+        continue-on-error: true
+        uses: $/
+        with:
+          version: auto
+          working-directory: empty
+      - shell: bash
+        env:
+          SETUP_OUTCOME: ${{ steps.setup.outcome }}
+        run: |
+          if [ "$SETUP_OUTCOME" != "failure" ]; then
+            echo "expected the action to fail when no aube version is pinned"
+            exit 1
+          fi
+
   run-install:
     name: run-install / ${{ matrix.os }}
     strategy:
