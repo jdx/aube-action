@@ -34,12 +34,12 @@ export MISE_TRUSTED_CONFIG_PATHS="$dir"
 # backslashes and a drive letter, so compare in mixed form.
 if command -v cygpath >/dev/null 2>&1; then dir_cmp="$(cygpath -m "$dir")"; else dir_cmp="$dir"; fi
 pinned="$("$mise" ls --current --json aube --cd "$dir" \
-  | jq -r --arg dir "${dir_cmp%/}/" '
-    # At the filesystem root every absolute path has the "/" prefix, so only
-    # a config directly in the root (no further directory) counts.
+  | jq -r --arg dir "${dir_cmp%/}/" --arg home "$(printf '%s' "${HOME:-/nonexistent}" | tr '\\\\' /)" '
+    # At the filesystem root every absolute path has the "/" prefix, so also
+    # drop the home directory and /etc global config.
     [.[] | (.source.path // "" | gsub("\\\\"; "/")) as $src
      | select($src | startswith($dir))
-     | select($dir != "/" or ($src[1:] | contains("/") | not))
+     | select($dir != "/" or (($src | startswith($home + "/") | not) and ($src | startswith("/etc/") | not)))
      | .requested_version // .version // empty] | first // empty')"
 if [ -n "$pinned" ]; then
   if [[ ! "$pinned" =~ $exact ]]; then
