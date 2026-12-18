@@ -1,6 +1,15 @@
 # Changelog
 
 ---
+## [1.2.1](https://github.com/jdx/aube-action/compare/v1.2.0..v1.2.1) - 2026-12-18
+
+### ⚙️ Miscellaneous Tasks
+
+- replace jactionlint with arbitre (#75) by [@jdx](https://github.com/jdx) in [#75](https://github.com/jdx/aube-action/pull/75)
+- use the hk arbitre builtin (#77) by [@jdx](https://github.com/jdx) in [#77](https://github.com/jdx/aube-action/pull/77)
+- set minimum_release_age = "0s" for arbitre (#78) by [@jdx](https://github.com/jdx) in [#78](https://github.com/jdx/aube-action/pull/78)
+
+---
 ## [1.2.0](https://github.com/jdx/aube-action/compare/v1.1.4..v1.2.0) - 2026-12-18
 
 ### 🚀 Features
