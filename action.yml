@@ -167,7 +167,7 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       # Writing to GITHUB_PATH is the entire purpose of this action -- it
       # installs aube and makes it available to subsequent steps.
-      # jactionlint ignore=github-env
+      # arbitre ignore=github-env
       run: |
         set -euo pipefail
 
@@ -253,7 +253,7 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       # Writing to GITHUB_PATH is the entire purpose of this step -- it
       # installs node via mise and makes it available to subsequent steps.
-      # jactionlint ignore=github-env
+      # arbitre ignore=github-env
       run: |
         set -euo pipefail
 
