@@ -1,6 +1,13 @@
 # Changelog
 
 ---
+## [1.2.0](https://github.com/jdx/aube-action/compare/v1.1.4..v1.2.0) - 2026-12-18
+
+### 🚀 Features
+
+- support version: auto to read the aube version from the project (#70) by [@jdx](https://github.com/jdx) in [#70](https://github.com/jdx/aube-action/pull/70)
+
+---
 ## [1.1.4](https://github.com/jdx/aube-action/compare/v1.1.3..v1.1.4) - 2026-12-04
 
 ### ⚙️ Miscellaneous Tasks
