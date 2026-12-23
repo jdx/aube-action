@@ -4,6 +4,9 @@
 # there is no mise.lock to verify the download against.
 set -euo pipefail
 
+# Ride out timeouts, 429s and 5xx responses instead of failing the job.
+retry=(--retry 5 --retry-connrefused --retry-max-time 300)
+
 # mise.run is a POSIX shell script; on Windows we fetch the standalone .exe
 # from jdx/mise releases instead.
 if [ "$RUNNER_OS" = "Windows" ]; then
@@ -12,16 +15,16 @@ if [ "$RUNNER_OS" = "Windows" ]; then
   if [ ! -x "$mise" ]; then
     arch_suffix=x64
     if [ "$RUNNER_ARCH" = "ARM64" ]; then arch_suffix=arm64; fi
-    mise_loc="$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
+    mise_loc="$(curl -fsSIL "${retry[@]}" -o /dev/null -w '%{url_effective}' \
       'https://github.com/jdx/mise/releases/latest')"
     mise_ver="${mise_loc##*/tag/}"
     mkdir -p "$mise_dir"
-    curl -fsSL -o "$mise" \
+    curl -fsSL "${retry[@]}" -o "$mise" \
       "https://github.com/jdx/mise/releases/download/$mise_ver/mise-$mise_ver-windows-$arch_suffix.exe" >&2
   fi
 else
   if [ ! -x "$HOME/.local/bin/mise" ] && ! command -v mise >/dev/null 2>&1; then
-    curl -fsSL https://mise.run | sh >&2
+    curl -fsSL "${retry[@]}" https://mise.run | sh >&2
   fi
   if [ -x "$HOME/.local/bin/mise" ]; then
     mise="$HOME/.local/bin/mise"
