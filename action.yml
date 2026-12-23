@@ -125,7 +125,9 @@ runs:
         fi
         if [ -z "$version" ] || [ "$version" = "latest" ]; then
           # Resolve via the redirect from /releases/latest -- no API auth needed.
-          location="$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
+          # curl retries timeouts, 429s and 5xx responses, so a brief GitHub
+          # error does not fail the job.
+          location="$(curl -fsSIL --retry 5 --retry-connrefused --retry-max-time 300 -o /dev/null -w '%{url_effective}' \
             'https://github.com/endevco/aube/releases/latest')"
           version="${location##*/tag/}"
           version="${version%/}"
@@ -194,12 +196,14 @@ runs:
           if [ -n "${GH_TOKEN:-}" ]; then
             auth=(-H "Authorization: Bearer $GH_TOKEN")
           fi
-          curl -fsSL "${auth[@]}" -o "$dl_dir/$archive" "$url"
+          retry=(--retry 5 --retry-connrefused --retry-max-time 300)
+          curl -fsSL "${retry[@]}" "${auth[@]}" -o "$dl_dir/$archive" "$url"
 
           # Releases from the packslip era carry a signed inventory of every
-          # archive. Only a 404 means there is none; any other failure, and
-          # any verification failure, stops the install.
-          status="$(curl -sSL "${auth[@]}" -o "$dl_dir/packslip.sigstore.json" -w '%{http_code}' \
+          # archive. Only a 404 means there is none; any other failure that
+          # outlasts the retries, and any verification failure, stops the
+          # install.
+          status="$(curl -sSL "${retry[@]}" "${auth[@]}" -o "$dl_dir/packslip.sigstore.json" -w '%{http_code}' \
             "https://github.com/endevco/aube/releases/download/$TAG/packslip.sigstore.json")"
           case "$status" in
             200) "$ACTION_PATH/scripts/verify-release.sh" "$dl_dir/packslip.sigstore.json" "$dl_dir/$archive" "$archive" "$TAG" ;;
