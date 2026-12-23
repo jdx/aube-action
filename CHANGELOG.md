@@ -1,7 +1,18 @@
 # Changelog
 
 ---
-## [1.2.1](https://github.com/jdx/aube-action/compare/v1.2.0..v1.2.1) - 2026-12-18
+## [1.2.2](https://github.com/jdx/aube-action/compare/v1.2.1..v1.2.2) - 2026-12-23
+
+### 🐛 Bug Fixes
+
+- retry downloads when GitHub returns a brief server error (#81) by [@jdx](https://github.com/jdx) in [#81](https://github.com/jdx/aube-action/pull/81)
+
+### ⚙️ Miscellaneous Tasks
+
+- ask for a 👍 instead of a write-up in fix comments (#79) by [@jdx](https://github.com/jdx) in [#79](https://github.com/jdx/aube-action/pull/79)
+
+---
+## [1.2.1](https://github.com/jdx/aube-action/compare/v1.2.0..v1.2.1) - 2026-12-20
 
 ### ⚙️ Miscellaneous Tasks
 
