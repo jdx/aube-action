@@ -1,6 +1,13 @@
 # Changelog
 
 ---
+## [1.2.3](https://github.com/jdx/aube-action/compare/v1.2.2..v1.2.3) - 2026-12-25
+
+### 📚 Documentation
+
+- tell agents to end fix replies with a 👍 request (#82) by [@jdx](https://github.com/jdx) in [#82](https://github.com/jdx/aube-action/pull/82)
+
+---
 ## [1.2.2](https://github.com/jdx/aube-action/compare/v1.2.1..v1.2.2) - 2026-12-23
 
 ### 🐛 Bug Fixes
