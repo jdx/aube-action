@@ -1,6 +1,13 @@
 # Changelog
 
 ---
+## [1.2.4](https://github.com/jdx/aube-action/compare/v1.2.3..v1.2.4) - 2026-12-31
+
+### ⚙️ Miscellaneous Tasks
+
+- **(release)** sign in to Claude without a stored API key (#88) by [@jdx](https://github.com/jdx) in [#88](https://github.com/jdx/aube-action/pull/88)
+
+---
 ## [1.2.3](https://github.com/jdx/aube-action/compare/v1.2.2..v1.2.3) - 2026-12-25
 
 ### 📚 Documentation
