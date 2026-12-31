@@ -45,7 +45,7 @@ commits:
 ci_security:
   pat_secret: RELEASE_PLZ_GITHUB_TOKEN
   pat_perms: contents:write + pull-requests:write + issues:write for the release label (fine-grained, repo-scoped)
-  release_notes_secret: ANTHROPIC_API_KEY (communique)
+  release_notes_auth: GitHub OIDC with the variables ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID (communique)
   pat_reason: GITHUB_TOKEN-opened PRs do not trigger downstream workflows; the PAT lets the release PR run test.yml on itself before merge
   third_party_actions: pinned to commit SHA with `# vN` trailer (org policy)
 
