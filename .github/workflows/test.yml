@@ -669,9 +669,11 @@ jobs:
       - cache-requires-run-install
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    if: ${{ !cancelled() }}
+    # GitHub accepts a skipped required check. Evaluate the results even on cancellation.
+    if: ${{ always() }}
     steps:
       - name: Gate on upstream job results
+        if: always()
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
@@ -696,3 +698,6 @@ jobs:
 
           print("All CI jobs completed successfully.")
           PY
+      - name: Fail if the run was cancelled
+        if: cancelled()
+        run: exit 1
