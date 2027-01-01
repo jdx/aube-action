@@ -43,10 +43,12 @@ commits:
     - emoji in commit subject
 
 ci_security:
-  pat_secret: RELEASE_PLZ_GITHUB_TOKEN
-  pat_perms: contents:write + pull-requests:write + issues:write for the release label (fine-grained, repo-scoped)
+  release_tokens: octroi (variable OCTROI_URL, environment `octroi`) gives the jobs that start a release and merge it back a token each, so that the release PR and main get checks; publishing uses GITHUB_TOKEN
+  release_jobs: a job that can get a token from octroi installs no dependencies and runs no build scripts
+  pat_secret: RELEASE_PLZ_GITHUB_TOKEN, only used by rebuild-dist.yml
+  pat_perms: contents:write (fine-grained, repo-scoped)
   release_notes_auth: GitHub OIDC with the variables ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID (communique); only accepted from release.yml on main
-  pat_reason: what GITHUB_TOKEN pushes starts no workflows, so the release PR and the merge back into main would get no checks
+  pat_reason: a push with GITHUB_TOKEN starts no workflows, so the PR would get no checks
   third_party_actions: pinned to commit SHA with `# vN` trailer (org policy)
 
 testing:
