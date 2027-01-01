@@ -1,0 +1,27 @@
+context = """
+aube-action is a GitHub composite action that installs aube (https://github.com/aubepkg/aube), a
+package manager for Node.js. It verifies the signature of the download, caches the binary, and can
+also install Node.js through mise, run `aube install` and cache the packages.
+"""
+
+system_extra = """
+Write for developers who use the action in CI. Describe what changed and why, call out breaking
+changes and anything that requires a workflow edit plainly, and mention security-relevant changes to
+how tokens, downloads or verification are handled. Don't present internal changes as features.
+"""
+
+[defaults]
+emoji = false
+
+[release]
+# From the last tag and the titles of the commits since then.
+version = "tag"
+# Follows the newest release, once that is public.
+moving_tags = ["v{major}"]
+title = "chore: release v{version}"
+labels = ["release"]
+checks = ["final"]
+# The daily run of start-release.yml starts a release only then. Half a day is
+# subtracted, so that a release from just after that run's time isn't late.
+every = "2d"
+types = ["feat", "fix"]
