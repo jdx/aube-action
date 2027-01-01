@@ -1,6 +1,11 @@
 # Changelog
 
 ---
+
+## [1.2.4](https://github.com/jdx/aube-action/compare/v1.2.3...v1.2.4) - 2027-01-01
+
+_Only dependency updates._
+
 ## [1.2.3](https://github.com/jdx/aube-action/compare/v1.2.2..v1.2.3) - 2026-12-25
 
 ### 📚 Documentation
