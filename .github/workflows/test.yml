@@ -1,16 +1,25 @@
 name: test
 
+# The action is used as `./`, never as `$/`: release.yml calls this on main to
+# test a release commit, and `$/` would be the action on main instead.
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Release commit to test
+        type: string
 
 permissions:
   contents: read
 
+# Runs on main aren't cancelled: a release starts from a commit that passed.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: test-${{ github.workflow }}-${{ inputs.ref || github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -25,9 +34,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
-      - id: setup
+      # Never runs. GitHub only runs the actions in actions.lock, and
+      # `gh actions-lock` reads action.yml for `$/`, but not for `./`.
+      - name: List what action.yml uses in actions.lock
+        if: inputs.ref == 'never'
         uses: $/
+      - id: setup
+        uses: ./
       - shell: bash
         env:
           VERSION: ${{ steps.setup.outputs.version }}
@@ -46,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Rebuild the verifier bundle
         run: ./verify/build.sh
@@ -59,6 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Verify a real release, then corrupt each input
         shell: bash
@@ -120,14 +137,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: $/
+      - uses: ./
         with:
           version: "1.5.1"
       - shell: bash
         run: |
           aube --version
-          aube --version | grep -q '1\.5\.1'
+          grep -q '1\.5\.1' <<<"$(aube --version)"
 
   reuse:
     name: second use skips download / ${{ matrix.os }}
@@ -140,9 +158,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - id: first
-        uses: $/
+        uses: ./
         with:
           version: "1.5.1"
       - shell: bash
@@ -150,14 +169,14 @@ jobs:
           BIN_PATH: ${{ steps.first.outputs.bin-path }}
         run: touch "$BIN_PATH/reuse-marker"
       - id: second
-        uses: $/
+        uses: ./
         with:
           version: "1.5.1"
       - shell: bash
         env:
           BIN_PATH: ${{ steps.first.outputs.bin-path }}
         run: |
-          aube --version | grep -q '1\.5\.1'
+          grep -q '1\.5\.1' <<<"$(aube --version)"
           test -f "$BIN_PATH/reuse-marker"
           test "${{ steps.second.outputs.bin-path }}" = "$BIN_PATH"
 
@@ -172,11 +191,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       # This job pins a version no other job uses, so a parallel job cannot
       # hold its cache key and make the restore miss.
       - id: first
-        uses: $/
+        uses: ./
         with:
           version: "1.5.0"
       - name: Delete the installed binary
@@ -185,7 +205,7 @@ jobs:
           BIN_PATH: ${{ steps.first.outputs.bin-path }}
         run: rm -rf "$BIN_PATH"
       - id: second
-        uses: $/
+        uses: ./
         with:
           version: "1.5.0"
       - shell: bash
@@ -193,7 +213,7 @@ jobs:
           CACHE_HIT: ${{ steps.second.outputs.aube-cache-hit }}
         run: |
           test "$CACHE_HIT" = true
-          aube --version | grep -q '1\.5\.0'
+          grep -q '1\.5\.0' <<<"$(aube --version)"
 
   node-explicit:
     name: node explicit / ${{ matrix.os }}
@@ -206,9 +226,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - id: setup
-        uses: $/
+        uses: ./
         with:
           node-version: "22"
       - shell: bash
@@ -216,7 +237,7 @@ jobs:
           NODE_VERSION: ${{ steps.setup.outputs.node-version }}
           NODE_BIN_PATH: ${{ steps.setup.outputs.node-bin-path }}
         run: |
-          node --version | grep -q '^v22\.'
+          grep -q '^v22\.' <<<"$(node --version)"
           test -n "$NODE_VERSION"
           test -n "$NODE_BIN_PATH"
 
@@ -231,6 +252,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
@@ -239,12 +261,12 @@ jobs:
           [tools]
           node = "20"
           EOF
-      - uses: $/
+      - uses: ./
         with:
           node-version: auto
           working-directory: fixture
       - shell: bash
-        run: node --version | grep -q '^v20\.'
+        run: grep -q '^v20\.' <<<"$(node --version)"
 
   node-auto-nvmrc:
     name: node auto via .nvmrc / ${{ matrix.os }}
@@ -257,17 +279,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
           mkdir fixture
           echo "22" > fixture/.nvmrc
-      - uses: $/
+      - uses: ./
         with:
           node-version: auto
           working-directory: fixture
       - shell: bash
-        run: node --version | grep -q '^v22\.'
+        run: grep -q '^v22\.' <<<"$(node --version)"
 
   node-auto-missing-errors:
     name: node auto fails when nothing is pinned
@@ -276,12 +299,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: mkdir empty
       - id: setup
         continue-on-error: true
-        uses: $/
+        uses: ./
         with:
           node-version: auto
           working-directory: empty
@@ -305,6 +329,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
@@ -313,7 +338,7 @@ jobs:
           {"devEngines":{"packageManager":[{"name":"pnpm","version":"9.0.0"},{"name":"aube","version":"2.10.1"}]}}
           EOF
       - id: setup
-        uses: $/
+        uses: ./
         with:
           version: auto
           working-directory: fixture
@@ -329,6 +354,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
@@ -338,7 +364,7 @@ jobs:
           aube = "2.10.1"
           EOF
       - id: setup
-        uses: $/
+        uses: ./
         with:
           version: auto
           working-directory: fixture
@@ -354,6 +380,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
@@ -363,7 +390,7 @@ jobs:
           EOF
       - id: setup
         continue-on-error: true
-        uses: $/
+        uses: ./
         with:
           version: auto
           working-directory: fixture
@@ -383,12 +410,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: mkdir empty
       - id: setup
         continue-on-error: true
-        uses: $/
+        uses: ./
         with:
           version: auto
           working-directory: empty
@@ -412,6 +440,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
@@ -463,7 +492,7 @@ jobs:
               dependencies:
                 is-number: 6.0.0
           EOF
-      - uses: $/
+      - uses: ./
         with:
           node-version: "22"
           working-directory: project
@@ -486,6 +515,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - shell: bash
         run: |
@@ -544,7 +574,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: echo "# aube-action test $RUN_ID" > project/.npmrc
       - id: first
-        uses: $/
+        uses: ./
         with:
           node-version: "22"
           working-directory: project
@@ -559,7 +589,7 @@ jobs:
           node -e 'process.exit(require("is-odd")(3) ? 0 : 1)'
           rm -rf node_modules
       - id: second
-        uses: $/
+        uses: ./
         with:
           node-version: "22"
           working-directory: project
@@ -580,10 +610,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - id: setup
         continue-on-error: true
-        uses: $/
+        uses: ./
         with:
           node-version: "22"
           cache: true
@@ -603,6 +634,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # online arbitre checks (impostor commits, known-vulnerable actions, ...) run in CI only
@@ -637,7 +669,7 @@ jobs:
       - cache-requires-run-install
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    if: always()
+    if: ${{ !cancelled() }}
     steps:
       - name: Gate on upstream job results
         env:
