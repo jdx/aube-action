@@ -39400,13 +39400,12 @@ function stringAt(value, path) {
     throw new StatementError(`${path} must be a string`);
   return value;
 }
+function readDigest(fields) {
+  return { sha256: fields.string("sha256"), sha512: fields.optionalString("sha512") };
+}
 function readSubject(value, path) {
   const fields = new Fields(value, path);
-  const digest = fields.object("digest");
-  return {
-    name: fields.string("name"),
-    digest: { sha256: digest.string("sha256"), sha512: digest.optionalString("sha512") }
-  };
+  return { name: fields.string("name"), digest: readDigest(fields.object("digest")) };
 }
 function readBin(value, path) {
   if (typeof value === "string")
@@ -39446,6 +39445,10 @@ function readArtifact(value, path) {
     extensions: fields.map("extensions")
   };
 }
+function readResourceFile(value, path) {
+  const fields = new Fields(value, path);
+  return { path: fields.string("path"), digest: readDigest(fields.object("digest")) };
+}
 function readResource(value, path) {
   const fields = new Fields(value, path);
   return {
@@ -39463,6 +39466,7 @@ function readResource(value, path) {
     asset: fields.optionalString("asset"),
     url: fields.optionalString("url"),
     repo: fields.optionalString("repo"),
+    files: fields.get("files") === void 0 ? void 0 : fields.list("files", readResourceFile),
     exec: fields.strings("exec"),
     env: fields.stringMap("env"),
     extensions: fields.map("extensions")
@@ -39529,12 +39533,7 @@ function validateStatement(s) {
     if (subjects.has(subject.name))
       throw new StatementError(`subject ${q(subject.name)} appears more than once`);
     subjects.add(subject.name);
-    if (!SHA256.test(subject.digest.sha256)) {
-      throw new StatementError(`sha256 for ${q(subject.name)} must be 64 lowercase hex characters`);
-    }
-    if (subject.digest.sha512 !== void 0 && !SHA512.test(subject.digest.sha512)) {
-      throw new StatementError(`sha512 for ${q(subject.name)} must be 128 lowercase hex characters`);
-    }
+    checkDigest(subject.name, subject.digest);
   }
   const p = s.predicate;
   if (!validProject(p.project)) {
@@ -39719,6 +39718,8 @@ function validateResource(r, p, subjects, binNames) {
   if (r.url !== void 0 && source !== "asset") {
     throw new StatementError(`resource ${name} has a url but its source is not an asset`);
   }
+  if (r.files !== void 0)
+    checkFiles(name, r, source, r.files);
   if (r.kind === "completion" || r.kind === "man") {
     if (r.bin !== void 0 && !isBin(r.bin)) {
       throw new StatementError(`resource ${name} is for ${q(r.bin)}, which is not a bin name of any artifact`);
@@ -39766,6 +39767,31 @@ function validateResource(r, p, subjects, binNames) {
   }
   return asset;
 }
+function checkDigest(name, digest) {
+  if (!SHA256.test(digest.sha256)) {
+    throw new StatementError(`sha256 for ${q(name)} must be 64 lowercase hex characters`);
+  }
+  if (digest.sha512 !== void 0 && !SHA512.test(digest.sha512)) {
+    throw new StatementError(`sha512 for ${q(name)} must be 128 lowercase hex characters`);
+  }
+}
+function checkFiles(name, r, source, files) {
+  if (r.kind !== "skill" || source !== "repo") {
+    throw new StatementError(`resource ${name} lists files, but only a skill with a repo source may`);
+  }
+  const paths = /* @__PURE__ */ new Set();
+  for (const file of files) {
+    if (!validFilePath(file.path)) {
+      throw new StatementError(`resource ${name} lists ${q(file.path)}, which is not a relative path of plain names separated by /`);
+    }
+    if (paths.has(file.path))
+      throw new StatementError(`resource ${name} lists ${q(file.path)} twice`);
+    paths.add(file.path);
+    checkDigest(file.path, file.digest);
+  }
+  if (!paths.has("SKILL.md"))
+    throw new StatementError(`resource ${name} lists files, but SKILL.md is not one of them`);
+}
 function checkExtensions(owner, extensions) {
   if (Object.hasOwn(extensions, ""))
     throw new StatementError(`${owner} has an extension with an empty key`);
@@ -39806,6 +39832,9 @@ function validTimestamp(value) {
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
   return days !== void 0 && day >= 1 && day <= days && hour <= 23 && minute <= 59 && // A leap second is accepted, as the Rust crate's parser accepts one.
   second <= 60 && offsetHour <= 23 && offsetMinute <= 59;
+}
+function validFilePath(path) {
+  return !/[\\\0]/.test(path) && path.split("/").every((segment) => !["", ".", ".."].includes(segment));
 }
 function validRelativePath(path) {
   return path !== "" && !path.startsWith("/") && path.split("/").every((segment) => segment !== "" && segment !== "..");
