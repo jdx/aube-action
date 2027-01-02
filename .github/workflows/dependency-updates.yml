@@ -41,7 +41,7 @@ jobs:
         with:
           url: ${{ vars.OCTROI_URL }}
           rule: dependency-updates
-      - uses: jdx/mise-action/upgrade@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+      - uses: jdx/mise-action/upgrade@07c5325d915d50684e8c22864376431935456163 # OIDC protection, mise-action PR 825
         with:
           token: ${{ steps.octroi.outputs.token }}
           groups: ${{ github.event_name == 'workflow_dispatch' && '*' || '' }}
