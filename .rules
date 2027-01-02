@@ -44,11 +44,10 @@ commits:
 
 ci_security:
   release_tokens: octroi (variable OCTROI_URL, environment `octroi`) gives the jobs that start a release and merge it back a token each, so that the release PR and main get checks; publishing uses GITHUB_TOKEN
-  release_jobs: a job that can get a token from octroi installs no dependencies and runs no build scripts
-  pat_secret: RELEASE_PLZ_GITHUB_TOKEN, only used by rebuild-dist.yml
-  pat_perms: contents:write (fine-grained, repo-scoped)
+  release_jobs: release jobs that can get a token from octroi install no dependencies and run no build scripts
+  dependency_updates: dependency-updates.yml uses the Octroi dependency-updates rule on main to publish mise upgrade PRs. The upgrade action removes OIDC request variables before running tools.
+  verifier: upgrade-fixup.yml rebuilds dist/verify.mjs without a write token. A separate commit job uses the Octroi upgrade-fixup rule so the push starts CI.
   release_notes_auth: GitHub OIDC with the variables ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID (communique); only accepted from release.yml on main
-  pat_reason: a push with GITHUB_TOKEN starts no workflows, so the PR would get no checks
   third_party_actions: pinned to commit SHA with `# vN` trailer (org policy)
 
 testing:

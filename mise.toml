@@ -1,4 +1,19 @@
+min_version = "2026.12.23"
+
 [tools]
 hk = { version = 'latest', minimum_release_age = '0s' }
 pkl = 'latest'
 arbitre = { version = 'latest', minimum_release_age = '0s' }
+
+[tasks."upgrade:generate"]
+run = "./verify/build.sh"
+
+[upgrade_prs]
+extends = "git::https://github.com/jdx/workflows.git//upgrade-prs.toml"
+schedule = "friday"
+
+[upgrade_prs.groups.verify]
+dir = "verify"
+npm = ["*"]
+bump = true
+breaking = "separate"
